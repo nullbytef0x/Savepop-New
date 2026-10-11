@@ -1,0 +1,110 @@
+# SavePop
+
+A fast, private and ad-free media downloader for public videos, audio and photos — the
+production rebuild of **savepop.online** specified in `savepop-rebuild-spec.md` and
+`savepop-brand-book.md`.
+
+- **Framework:** Next.js 15 (App Router, TypeScript), Node.js 22
+- **Engine:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg behind a same-origin `/api`
+- **Rendering:** every one of the 37 marketing/content URLs is statically pre-rendered.
+  First paint never depends on JavaScript — the downloader is a small hydrated island
+  inside otherwise static pages (fixes the legacy site's NO_FCP failure).
+
+## Quick start (Docker — recommended)
+
+```bash
+docker compose up -d --build
+# → http://localhost:3000
+```
+
+The image bundles Node 22, ffmpeg, python3 and the latest yt-dlp release. Rebuilding the
+image refreshes yt-dlp (extractors change often — rebuild periodically).
+
+## Local development
+
+```bash
+npm install
+npm run dev        # needs yt-dlp + ffmpeg on PATH for the downloader API
+```
+
+Marketing pages work without yt-dlp; only `/api/*` needs it.
+
+## Configuration (env vars)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_ORIGIN` | `https://savepop.online` | Canonical origin baked into metadata, sitemap, JSON-LD (build-time) |
+| `NEXT_PUBLIC_PROCESSING_API` | `/api` | Processing instance base URL used by the client (build-time) |
+| `YTDLP_PATH` | `yt-dlp` | yt-dlp binary |
+| `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary; pass an **absolute** path to pin it for yt-dlp |
+| `SAVEPOP_TMP` | `$TMPDIR/savepop-jobs` | Where prepared files are staged (tmpfs in Docker) |
+| `MAX_FILESIZE` | `4G` | yt-dlp per-format size cap |
+| `DOWNLOAD_TIMEOUT_MS` | `600000` | Hard kill for one preparation |
+| `MAX_CONCURRENT_JOBS` | `4` | Parallel preparations before returning 429 |
+| `JOB_TTL_MS` | `900000` | Prepared-file lifetime before cleanup |
+| `MAX_PLAYLIST_ENTRIES` | `300` | Playlist analysis cap |
+
+## Architecture
+
+```
+src/app                  routes (App Router)
+  ├ page.tsx             homepage (7 content sections, FAQ JSON-LD)
+  ├ tools/[slug]         24 tool pages from src/lib/tools.ts (SSG)
+  ├ tools/…-downloaders  2 category pages
+  ├ guides/[slug]        4 articles from src/lib/guides.ts (Article JSON-LD)
+  ├ remux                on-device remux (ffmpeg.wasm from /public/vendor)
+  ├ about/[tab]          general | privacy | terms
+  ├ settings/[tab]       9 tabs, localStorage-backed, noindex
+  ├ api/status           engine health (yt-dlp + ffmpeg)
+  ├ api/prepare          POST {url, mode, …} → runs yt-dlp → {files:[{token…}]}
+  │                      multi-item posts → {kind:"picker", entries} for the picker dialog
+  ├ api/playlist         POST {url} → flat playlist entries for selective download
+  └ api/file/[token]     one-shot streaming of a prepared file (15 min TTL)
+src/server/ytdlp.ts      engine wrapper: format selection, error mapping, SSRF guard
+src/lib/tools.ts         all 24 tools' copy (titles, steps, FAQs — spec §5/§7 verbatim)
+scripts/verify-seo.mjs   asserts exact titles/descriptions/H1/JSON-LD on all 37 URLs
+scripts/test-platforms.mjs  downloads one sample per platform through the live API
+```
+
+**Download flow:** the client POSTs `/api/prepare`; the server probes the link
+(picker detection), runs yt-dlp into a per-job temp dir (merging/extracting via ffmpeg),
+registers each produced file under a random token and responds; the client then streams
+`/api/file/<token>` through the browser's native download UI. The playlist tool prepares
+items sequentially, fetches them with progress and packages an **uncompressed ZIP**
+client-side (fflate). `/remux` never uploads anything — ffmpeg.wasm runs locally.
+
+## Verification
+
+```bash
+node scripts/verify-seo.mjs http://localhost:3000        # 37 URLs × meta/H1/JSON-LD
+node scripts/test-platforms.mjs http://localhost:3000    # one real download per platform
+node scripts/test-platforms.mjs --only=youtube-video-downloader,streamable-video-downloader
+```
+
+Platform extractors live upstream in yt-dlp; a failing platform usually means the sample
+URL died or the source changed delivery — check with a fresh public URL before suspecting
+the app.
+
+## Asset pipeline (outputs committed)
+
+```bash
+node scripts/fetch-fonts.mjs    # self-hosted Nunito subsets → public/fonts + src/app/fonts.css
+node scripts/build-assets.mjs   # PNG icons, favicon.ico, 21 service SVGs, ffmpeg.wasm vendor
+```
+
+## Deploy notes
+
+- Serve behind any reverse proxy; gzip is on, add brotli at the proxy if available.
+- Hashed assets (`/_next/static`, `/fonts`, `/icons`, `/mascot`, `/vendor`) ship
+  `Cache-Control: public, max-age=31536000, immutable`; HTML stays short-cached (ETag).
+- If Cloudflare fronts the site, allowlist verified bots and the `Chrome-Lighthouse` UA
+  for documents and `/_next/*` (spec §2.2), then confirm with a live PageSpeed run.
+- After launch: resubmit `https://savepop.online/sitemap.xml` in Search Console.
+- `/api` is robots-disallowed and rate-limited by `MAX_CONCURRENT_JOBS`; for a public
+  deployment consider an upstream rate limiter as well.
+
+## Responsible use
+
+SavePop is for **publicly accessible media only**. It refuses private/DRM content, asks
+for no credentials, and shows the responsibility line site-wide: *only download content
+you have permission to save.* SavePop is not affiliated with the platforms it supports.

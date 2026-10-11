@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Poppi the SavePop bubble, curious">
+  <circle cx="62" cy="70" r="46" fill="#58cc02" stroke="#4b4b4b" stroke-width="7"/>
+  <circle cx="103" cy="24" r="13" fill="#1cb0f6" stroke="#4b4b4b" stroke-width="6"/>
+  <text x="103" y="31" font-family="Arial, sans-serif" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle">?</text>
+  <circle cx="114" cy="48" r="7" fill="#d7ffb8" stroke="#4b4b4b" stroke-width="5"/>
+  <circle cx="45" cy="64" r="5.5" fill="#4b4b4b"/>
+  <circle cx="80" cy="64" r="5.5" fill="#4b4b4b"/>
+  <path d="M36 50 q8 -7 16 -3" fill="none" stroke="#4b4b4b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M50 88 q10 6 22 -2" fill="none" stroke="#4b4b4b" stroke-width="6" stroke-linecap="round"/>
+</svg>

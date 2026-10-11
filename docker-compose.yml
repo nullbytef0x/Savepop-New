@@ -1,0 +1,18 @@
+services:
+  savepop:
+    build: .
+    image: savepop:latest
+    container_name: savepop
+    ports:
+      - "3000:3000"
+    environment:
+      # Public origin used for canonical URLs / sitemap at build time; runtime
+      # env here only affects the API behavior.
+      - MAX_FILESIZE=4G
+      - DOWNLOAD_TIMEOUT_MS=600000
+      - MAX_CONCURRENT_JOBS=4
+      - JOB_TTL_MS=900000
+    tmpfs:
+      # Prepared files live in RAM and never touch disk.
+      - /tmp:size=6g
+    restart: unless-stopped

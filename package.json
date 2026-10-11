@@ -1,0 +1,34 @@
+{
+  "name": "savepop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SavePop — a fast, private and ad-free media downloader for public videos, audio and photos.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "assets": "node scripts/build-assets.mjs",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "verify:seo": "node scripts/verify-seo.mjs",
+    "verify:platforms": "node scripts/test-platforms.mjs"
+  },
+  "dependencies": {
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "@ffmpeg/util": "0.12.2",
+    "fflate": "0.8.3",
+    "next": "15.5.27",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "png-to-ico": "3.0.2",
+    "sharp": "0.35.5",
+    "simple-icons": "16.35.0",
+    "typescript": "^5"
+  }
+}
