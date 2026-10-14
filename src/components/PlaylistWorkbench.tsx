@@ -53,14 +53,14 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
 
   const valid = isLikelyUrl(value);
 
-  const analyze = useCallback(async () => {
+  const analyze = useCallback(async (url: string) => {
     setError(null);
     setSummary(null);
     setPlaylist(null);
     setStates({});
     setAnalyzing(true);
     try {
-      const info = await apiPlaylist(value.trim());
+      const info = await apiPlaylist(url.trim());
       setPlaylist(info);
       setSelected(new Set(info.entries.map((e) => e.id)));
     } catch (e) {
@@ -68,7 +68,17 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
     } finally {
       setAnalyzing(false);
     }
-  }, [value]);
+  }, []);
+
+  // A playlist link handed off from another page (workbench redirect or the
+  // PWA share target) arrives as ?u=…; load it immediately.
+  useEffect(() => {
+    const shared = new URLSearchParams(window.location.search).get("u");
+    if (shared && isLikelyUrl(shared)) {
+      setValue(shared.trim());
+      void analyze(shared);
+    }
+  }, [analyze]);
 
   const visible = useMemo(() => {
     if (!playlist) return [];
@@ -206,7 +216,7 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
         className="omnibox"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valid && !analyzing && !running) void analyze();
+          if (valid && !analyzing && !running) void analyze(value);
         }}
       >
         <span className="omnibox-icon" aria-hidden="true">

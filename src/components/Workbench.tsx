@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ApiError,
   apiPrepare,
@@ -13,6 +14,35 @@ import { queueAdd, queueUpdate } from "@/lib/queue";
 import { useSettings } from "@/lib/settings";
 import type { DownloadMode } from "@/lib/types";
 import { IconClipboard, IconLink, IconLoader, IconX } from "./icons";
+
+/**
+ * YouTube playlist detection (spec §7.6 guide: a URL whose `list` parameter
+ * carries a playlist ID belongs to the playlist downloader; a watch URL
+ * without one stays in the normal downloader).
+ * Returns null for non-playlist links; `watch` is true when the link also
+ * points at a single video, so the user gets the choice.
+ */
+export function youtubePlaylist(raw: string): { watch: boolean } | null {
+  try {
+    const u = new URL(raw.trim());
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
+    if (host !== "youtube.com" && host !== "music.youtube.com" && host !== "youtu.be") {
+      return null;
+    }
+    const list = u.searchParams.get("list");
+    const isPlaylistPage = u.pathname === "/playlist";
+    if (!list && !isPlaylistPage) return null;
+    const watch =
+      (u.pathname === "/watch" && u.searchParams.has("v")) ||
+      u.pathname.startsWith("/shorts/") ||
+      (host === "youtu.be" && u.pathname.length > 1);
+    return { watch };
+  } catch {
+    return null;
+  }
+}
+
+const PLAYLIST_TOOL = "/tools/youtube-playlist-downloader";
 
 export interface WorkbenchProps {
   placeholder: string;
@@ -34,12 +64,14 @@ export function Workbench({
   readShareTarget,
 }: WorkbenchProps) {
   const settings = useSettings();
+  const router = useRouter();
   const [value, setValue] = useState("");
   const [mode, setMode] = useState<DownloadMode>(presetMode);
   const [phase, setPhase] = useState<Phase>("idle");
   const [instanceOk, setInstanceOk] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ url: string; entries: PickerEntry[] } | null>(null);
+  const [playlistPrompt, setPlaylistPrompt] = useState<string | null>(null);
   const [isCoarse, setIsCoarse] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -104,17 +136,42 @@ export function Workbench({
     [mode, settings, mp3Override],
   );
 
+  const openPlaylistTool = useCallback(
+    (url: string) => {
+      router.push(`${PLAYLIST_TOOL}?u=${encodeURIComponent(url)}`);
+    },
+    [router],
+  );
+
+  /** Entry point for a submitted link: playlist links branch to the playlist tool. */
+  const submit = useCallback(
+    (url: string) => {
+      const pl = youtubePlaylist(url);
+      if (pl) {
+        if (!pl.watch) {
+          // A pure playlist link has no single video to fall back to.
+          openPlaylistTool(url);
+          return;
+        }
+        setPlaylistPrompt(url);
+        return;
+      }
+      void run(url);
+    },
+    [openPlaylistTool, run],
+  );
+
   const onPaste = useCallback(async () => {
     try {
       const text = await navigator.clipboard.readText();
       if (!text) return;
       setValue(text.trim());
-      if (isCoarse && isLikelyUrl(text)) void run(text.trim());
+      if (isCoarse && isLikelyUrl(text)) submit(text.trim());
       else inputRef.current?.focus();
     } catch {
       inputRef.current?.focus();
     }
-  }, [isCoarse, run]);
+  }, [isCoarse, submit]);
 
   const busy = phase === "preparing";
 
@@ -138,7 +195,7 @@ export function Workbench({
         className="omnibox"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valid && !busy) void run(value.trim());
+          if (valid && !busy) submit(value.trim());
         }}
       >
         <span className="omnibox-icon" aria-hidden="true">
@@ -230,6 +287,52 @@ export function Workbench({
             >
               got it
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {playlistPrompt ? (
+        <div
+          className="dialog-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPlaylistPrompt(null);
+          }}
+        >
+          <div className="dialog" role="dialog" aria-modal="true" aria-label="Playlist link detected">
+            <img className="dialog-mascot" src="/mascot/question.svg" alt="" width={64} height={64} />
+            <h2>this link includes a playlist</h2>
+            <p>
+              choose videos from the whole playlist, or download only the video this link points
+              at.
+            </p>
+            <div style={{ display: "grid", gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-active"
+                autoFocus
+                onClick={() => {
+                  const url = playlistPrompt;
+                  setPlaylistPrompt(null);
+                  openPlaylistTool(url);
+                }}
+              >
+                open the playlist downloader
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const url = playlistPrompt;
+                  setPlaylistPrompt(null);
+                  void run(url);
+                }}
+              >
+                download only this video
+              </button>
+              <button type="button" className="btn btn-elevated" onClick={() => setPlaylistPrompt(null)}>
+                cancel
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

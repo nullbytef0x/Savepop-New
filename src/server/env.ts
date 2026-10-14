@@ -3,6 +3,7 @@ import path from "node:path";
 
 export const YTDLP_PATH = process.env.YTDLP_PATH ?? "yt-dlp";
 export const FFMPEG_PATH = process.env.FFMPEG_PATH ?? "ffmpeg";
+export const YTDLP_PLUGIN_DIR = process.env.YTDLP_PLUGIN_DIR ?? path.join(process.cwd(), "yt-dlp-plugins");
 
 /** Working dir for prepared files (tmpfs-friendly). */
 export const JOBS_DIR =

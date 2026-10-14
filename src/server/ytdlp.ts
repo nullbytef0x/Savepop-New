@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, rename, stat } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -10,6 +10,7 @@ import {
   MAX_PLAYLIST_ENTRIES,
   PROBE_TIMEOUT_MS,
   YTDLP_PATH,
+  YTDLP_PLUGIN_DIR,
 } from "./env";
 import { newJobDir, registerFile, discardDir, type JobFile } from "./jobs";
 
@@ -85,15 +86,20 @@ export function normalizeSourceUrl(raw: string): string {
  */
 function hostExtraArgs(target: string): string[] {
   const host = new URL(target).hostname.replace(/^www\./, "").toLowerCase();
-  if (host.endsWith("tumblr.com")) return ["--impersonate", "chrome"];
+  if (["tumblr.com", "bilibili.com", "bilibili.tv", "biliintl.com", "b23.tv", "newgrounds.com", "tiktok.com", "on.soundcloud.com"].some(
+    domain => host === domain || host.endsWith(`.${domain}`),
+  )) return ["--impersonate", "chrome"];
   return [];
 }
 
 /* ------------------------------ yt-dlp core ------------------------------ */
 
 const BASE_ARGS = [
+  "--plugin-dirs",
+  YTDLP_PLUGIN_DIR,
   "--no-warnings",
   "--no-progress",
+  "--abort-on-unavailable-fragments",
   "--socket-timeout",
   "20",
   "--retries",
@@ -133,13 +139,18 @@ function toProcessingError(e: unknown): ProcessingError {
       .find((l) => l.includes("ERROR")) ?? stderr.slice(0, 400);
 
   const rules: [RegExp, string, string][] = [
+    [/Could not resolve host|NameResolutionError|Temporary failure in name resolution|Name or service not known/i, "SOURCE_NETWORK", "The processing server could not resolve the source's address. Try again later."],
+    [/read timed out|ReadTimeout|connection timed out/i, "SOURCE_NETWORK", "The source did not respond in time. Try again later."],
+    [/bytes read, .*more expected|HTTP\/2 stream .*reset|connection reset|Remote end closed/i, "TRANSFER_FAILED", "The source interrupted the media transfer. Try again or choose a lower quality."],
+    [/downloaded file is empty|Did not get any data blocks/i, "EMPTY_DOWNLOAD", "The source returned an empty media stream. Try again later."],
+    [/unable to obtain file audio codec|does not contain any stream|no audio/i, "NO_AUDIO", "This media has no usable audio track. Choose Auto or Mute to download the video."],
     [/DRM protected/i, "DRM", "The media is DRM-protected and cannot be downloaded. SavePop does not bypass digital rights management."],
     [/No video formats found|Unable to download video formats/i, "NO_FORMATS", "The source did not expose a usable media stream for this link. It may be region-restricted or require a login."],
     [/Unsupported URL|is not a valid URL|no suitable|Unable to extract/i, "UNSUPPORTED", "This link is not supported. Paste a direct public media URL from a supported platform."],
     [/Private video|This post is private|login required|not available without|sign in|account/i, "PRIVATE", "The media appears to be private or requires a login. SavePop supports publicly accessible media only."],
     [/age[- ]?restricted|age gate/i, "RESTRICTED", "The media is age-restricted and cannot be processed as public media."],
+    [/geo.?restrict|not available from your location|not available in your country|region/i, "GEO", "The media is not available from the processing instance's region."],
     [/copyright|removed|terminated|deleted|no longer available|unavailable/i, "UNAVAILABLE", "The media may be removed, restricted or temporarily unavailable. Confirm the URL opens publicly and try again later."],
-    [/geo.?restricted|not available in your country|region/i, "GEO", "The media is not available from the processing instance's region."],
     [/max-filesize|File is larger/i, "TOO_LARGE", "The file exceeds the size limit of this processing instance."],
     [/live event|live stream|is live|Premieres/i, "LIVE", "Live or upcoming streams cannot be downloaded. Try again after the stream has ended."],
     [/HTTP Error 429|rate.?limit/i, "RATE_LIMITED", "The source is rate-limiting the processing instance. Try again in a few minutes."],
@@ -289,6 +300,14 @@ function containerFor(o: DownloadOptions): string {
   }
 }
 
+function formatSelector(mode: DownloadOptions["mode"], excluded: string[] = []): string {
+  const filter = excluded.filter(id => /^[\w-]+$/.test(id))
+    .map(id => `[format_id!=${id}]`).join("");
+  if (mode === "audio") return `ba${filter}/b${filter}`;
+  if (mode === "mute") return `bv${filter}/b${filter}`;
+  return `bv*${filter}+ba${filter}/b${filter}`;
+}
+
 function outputTemplate(style: string | undefined, dir: string): string {
   const name =
     style === "basic"
@@ -353,7 +372,7 @@ export async function prepare(
   const lang = (o.subtitleLang ?? "en").replace(/[^a-zA-Z-]/g, "") || "en";
 
   if (o.mode === "audio") {
-    args.push("-f", "ba/b", "-x");
+    args.push("-f", formatSelector(o.mode), "-x");
     const fmt = o.audioFormat ?? "mp3";
     args.push("--audio-format", fmt === "best" ? "best" : fmt);
     if (fmt !== "best" && fmt !== "wav" && o.audioBitrate) {
@@ -361,10 +380,10 @@ export async function prepare(
     }
   } else if (o.mode === "mute") {
     const container = containerFor(o);
-    args.push("-f", "bv*/b", "-S", sortSpec(o), "--remux-video", container);
+    args.push("-f", formatSelector(o.mode), "-S", sortSpec(o), "--remux-video", container);
   } else {
     const container = containerFor(o);
-    args.push("-f", "bv*+ba/b", "-S", sortSpec(o), "--merge-output-format", container);
+    args.push("-f", formatSelector(o.mode), "-S", sortSpec(o), "--merge-output-format", container);
     if (o.subtitles === "embed") {
       args.push("--embed-subs", "--sub-langs", `${lang}.*,${lang},-live_chat`);
     } else if (o.subtitles === "srt") {
@@ -375,43 +394,76 @@ export async function prepare(
   if (o.embedMetadata && o.mode !== "mute") args.push("--embed-metadata");
 
   args.push(...hostExtraArgs(target));
+  // Register only files that reached the end of postprocessing. Intermediate
+  // streams left behind by a failed merge/conversion are not valid results.
+  args.push("--print", "after_move:%(filepath)j", "--no-simulate");
 
   const run = (extra: string[] = []) =>
     runYtdlp([...args, ...extra, "--", target], DOWNLOAD_TIMEOUT_MS);
 
-  const hasUsableFile = async () => {
-    const names = (await readdir(dir).catch(() => [])).filter((n) => !n.startsWith("."));
-    for (const name of names) {
-      const s = await stat(path.join(dir, name)).catch(() => null);
-      if (s?.isFile() && s.size > 0 && !/\.(part|ytdl|temp)$/.test(name)) return true;
-    }
-    return false;
-  };
-
+  let stdout: string;
   try {
-    await run();
+    stdout = await run();
   } catch (first) {
-    // A format can advertise itself but fail to transfer (DRM'd variant,
-    // 403ing CDN). If nothing usable landed, retry once letting yt-dlp probe
-    // candidate formats before selecting (--check-formats); if a usable file
-    // landed anyway, salvage it.
-    if (!(await hasUsableFile())) {
+    // A source may advertise a dead or protected variant alongside a usable
+    // public one. Check alternatives without enabling unplayable/DRM formats.
+    if (first instanceof ProcessingError && ["ACCESS_BLOCKED", "NO_FORMATS", "EMPTY_DOWNLOAD", "DRM", "TRANSFER_FAILED"].includes(first.code)) {
       try {
-        await run(["--check-formats"]);
-      } catch (second) {
-        if (!(await hasUsableFile())) {
-          await discardDir(dir);
-          throw second instanceof ProcessingError && second.code !== "PROCESSING"
-            ? second
-            : first;
+        const extra = ["--check-formats"];
+        if (first.code === "TRANSFER_FAILED") {
+          // A short format probe cannot detect a stream that cuts off midway.
+          // Exclude the format IDs of partial split streams before retrying.
+          const partialIds = (await readdir(dir)).flatMap(name => {
+            const match = name.match(/\.f([\w-]+)\.[^.]+\.part$/);
+            return match ? [match[1]] : [];
+          });
+          if (partialIds.length) extra.push("-f", formatSelector(o.mode, partialIds));
         }
+        stdout = await run(extra);
+      } catch (second) {
+        await discardDir(dir);
+        throw second instanceof ProcessingError && second.code === "PROCESSING" ? first : second;
       }
+    } else {
+      await discardDir(dir);
+      throw first;
     }
   }
 
-  const names = (await readdir(dir)).filter(
-    (n) => !n.startsWith(".") && !/\.(part|ytdl|temp)$/.test(n),
-  );
+  const completed = new Set<string>();
+  for (const line of stdout.split("\n")) {
+    try {
+      const filename: unknown = JSON.parse(line);
+      if (typeof filename === "string" && path.dirname(filename) === dir) {
+        completed.add(path.basename(filename));
+      }
+    } catch { /* Ignore ordinary yt-dlp progress/log lines. */ }
+  }
+  if (!completed.size) {
+    await discardDir(dir);
+    throw new ProcessingError("PROCESSING", "No finished media file was returned for this link.");
+  }
+
+  // Some platforms only expose a combined video/audio file. Format selection
+  // alone cannot mute it; explicitly remove audio even on that fallback.
+  if (o.mode === "mute") {
+    try {
+      for (const name of completed) {
+        const input = path.join(dir, name);
+        const output = path.join(dir, `.muted${path.extname(name)}`);
+        await execFileAsync(FFMPEG_PATH, [
+          "-nostdin", "-y", "-v", "error", "-i", input,
+          "-map", "0:v:0", "-c:v", "copy", "-an", "-sn", "-dn", output,
+        ], { timeout: DOWNLOAD_TIMEOUT_MS, killSignal: "SIGKILL" });
+        await rename(output, input);
+      }
+    } catch (e) {
+      await discardDir(dir);
+      throw toProcessingError(e);
+    }
+  }
+
+  const names = (await readdir(dir)).filter(n => completed.has(n) || /\.(srt|vtt)$/.test(n));
   // Media first, subtitles after.
   names.sort((a, b) => {
     const sub = (n: string) => (/\.(srt|vtt)$/.test(n) ? 1 : 0);

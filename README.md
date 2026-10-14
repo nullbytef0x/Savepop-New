@@ -36,6 +36,7 @@ Marketing pages work without yt-dlp; only `/api/*` needs it.
 | `NEXT_PUBLIC_SITE_ORIGIN` | `https://savepop.online` | Canonical origin baked into metadata, sitemap, JSON-LD (build-time) |
 | `NEXT_PUBLIC_PROCESSING_API` | `/api` | Processing instance base URL used by the client (build-time) |
 | `YTDLP_PATH` | `yt-dlp` | yt-dlp binary |
+| `YTDLP_PLUGIN_DIR` | `./yt-dlp-plugins` | Bundled extractor fixes; resolved from the app working directory |
 | `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary; pass an **absolute** path to pin it for yt-dlp |
 | `SAVEPOP_TMP` | `$TMPDIR/savepop-jobs` | Where prepared files are staged (tmpfs in Docker) |
 | `MAX_FILESIZE` | `4G` | yt-dlp per-format size cap |
@@ -63,7 +64,9 @@ src/app                  routes (App Router)
 src/server/ytdlp.ts      engine wrapper: format selection, error mapping, SSRF guard
 src/lib/tools.ts         all 24 tools' copy (titles, steps, FAQs — spec §5/§7 verbatim)
 scripts/verify-seo.mjs   asserts exact titles/descriptions/H1/JSON-LD on all 37 URLs
-scripts/test-platforms.mjs  downloads one sample per platform through the live API
+scripts/test-platforms.mjs  sequential real downloads, URL variants, output-stream checks
+scripts/platform-samples.mjs  public media fixtures for all 24 tools
+yt-dlp-plugins/savepop      Newgrounds audio and Yappy video extractor fixes
 ```
 
 **Download flow:** the client POSTs `/api/prepare`; the server probes the link
@@ -77,13 +80,26 @@ client-side (fflate). `/remux` never uploads anything — ffmpeg.wasm runs local
 
 ```bash
 node scripts/verify-seo.mjs http://localhost:3000        # 37 URLs × meta/H1/JSON-LD
-node scripts/test-platforms.mjs http://localhost:3000    # one real download per platform
+node scripts/test-platforms.mjs http://localhost:3000    # real downloads + ffprobe verification
 node scripts/test-platforms.mjs --only=youtube-video-downloader,streamable-video-downloader
+node scripts/test-platforms.mjs --case=short-link --report=tmp/short-links.json
+docker compose exec -T savepop /opt/ytdlp/bin/python < scripts/test-extractors.py
 ```
 
-Platform extractors live upstream in yt-dlp; a failing platform usually means the sample
-URL died or the source changed delivery — check with a fresh public URL before suspecting
-the app.
+The live checks require `ffprobe` on the test runner's PATH. They fetch the complete
+prepared file, verify its transfer size, inspect its codecs and duration, and check
+that Audio and Mute contain the expected streams. Playlist checks download two
+selected entries. Results are saved after each case to `tmp/platform-results.json`.
+Use `--samples=path/to/fixtures.json` for fresh public links; each fixture specifies
+`slug`, `variant`, `url`, and optionally `mode`, `expect`, and `options`.
+
+Public samples can expire, become restricted, or change delivery. A successful test
+confirms that particular URL and output mode at the recorded time. The bundled
+plugins support Newgrounds' current `audio/load` endpoint and Yappy's `videoLinks`
+schema; keep them alongside the app when running outside Docker.
+
+See [the download verification report](docs/download-verification.md) for dated
+URL-by-URL results, Safari coverage, and observed source-access limitations.
 
 ## Asset pipeline (outputs committed)
 
