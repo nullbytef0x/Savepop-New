@@ -12,6 +12,9 @@ services:
       - DOWNLOAD_TIMEOUT_MS=600000
       - MAX_CONCURRENT_JOBS=4
       - JOB_TTL_MS=900000
+      # Generous metadata budget: slow egress (home ISPs throttling
+      # googlevideo, proxied instances) can push a probe past 60s.
+      - PROBE_TIMEOUT_MS=180000
       - YTDLP_COOKIES_FILE=/secrets/cookies.txt
     volumes:
       # Operator secrets (never baked into the image). Drop a Netscape-format
