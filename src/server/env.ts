@@ -4,6 +4,17 @@ import path from "node:path";
 export const YTDLP_PATH = process.env.YTDLP_PATH ?? "yt-dlp";
 export const FFMPEG_PATH = process.env.FFMPEG_PATH ?? "ffmpeg";
 export const YTDLP_PLUGIN_DIR = process.env.YTDLP_PLUGIN_DIR ?? path.join(process.cwd(), "yt-dlp-plugins");
+/** Optional operator-configured YouTube egress; never exposed to the client. */
+export const YOUTUBE_PROXY_URL = process.env.YOUTUBE_PROXY_URL;
+
+/**
+ * Operator-supplied Netscape cookies.txt, used for every yt-dlp call when the
+ * file exists (yt-dlp only sends cookies to their matching domains). This is
+ * the documented fix for YouTube's "Sign in to confirm you're not a bot"
+ * check on server IPs. Set to an empty string to disable.
+ */
+export const YTDLP_COOKIES_FILE =
+  process.env.YTDLP_COOKIES_FILE ?? "/secrets/cookies.txt";
 
 /** Working dir for prepared files (tmpfs-friendly). */
 export const JOBS_DIR =

@@ -12,6 +12,12 @@ services:
       - DOWNLOAD_TIMEOUT_MS=600000
       - MAX_CONCURRENT_JOBS=4
       - JOB_TTL_MS=900000
+      - YTDLP_COOKIES_FILE=/secrets/cookies.txt
+    volumes:
+      # Operator secrets (never baked into the image). Drop a Netscape-format
+      # cookies.txt in ./secrets to fix YouTube's "confirm you're not a bot"
+      # challenge — picked up per request, no restart needed. See secrets/README.md.
+      - ./secrets:/secrets:ro
     tmpfs:
       # Prepared files live in RAM and never touch disk.
       - /tmp:size=6g

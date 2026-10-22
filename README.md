@@ -37,6 +37,8 @@ Marketing pages work without yt-dlp; only `/api/*` needs it.
 | `NEXT_PUBLIC_PROCESSING_API` | `/api` | Processing instance base URL used by the client (build-time) |
 | `YTDLP_PATH` | `yt-dlp` | yt-dlp binary |
 | `YTDLP_PLUGIN_DIR` | `./yt-dlp-plugins` | Bundled extractor fixes; resolved from the app working directory |
+| `YOUTUBE_PROXY_URL` | unset | Optional private outbound proxy for YouTube metadata and media; HTTP(S) or SOCKS5 URL. See the [VPS setup guide](docs/vps-youtube-troubleshooting.md). |
+| `YTDLP_COOKIES_FILE` | `/secrets/cookies.txt` | Operator cookies.txt for sources that challenge server IPs (see below); empty disables |
 | `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary; pass an **absolute** path to pin it for yt-dlp |
 | `SAVEPOP_TMP` | `$TMPDIR/savepop-jobs` | Where prepared files are staged (tmpfs in Docker) |
 | `MAX_FILESIZE` | `4G` | yt-dlp per-format size cap |
@@ -44,6 +46,19 @@ Marketing pages work without yt-dlp; only `/api/*` needs it.
 | `MAX_CONCURRENT_JOBS` | `4` | Parallel preparations before returning 429 |
 | `JOB_TTL_MS` | `900000` | Prepared-file lifetime before cleanup |
 | `MAX_PLAYLIST_ENTRIES` | `300` | Playlist analysis cap |
+
+### YouTube "Sign in to confirm you're not a bot"
+
+When YouTube challenges the server's IP, install account cookies: export a
+Netscape-format `cookies.txt` (throwaway account, private browser window —
+full steps in [secrets/README.md](secrets/README.md)) and drop it at
+`secrets/cookies.txt`. docker-compose mounts that folder read-only at
+`/secrets`; the file is picked up on the next request with no restart, and
+`GET /api/status` reports `"cookies": true`. Each yt-dlp run uses a private
+temp copy of the jar, so the original is never modified and concurrent jobs
+cannot corrupt it. Failing YouTube requests surface the dedicated
+`BOT_CHECK` error until cookies are installed or refreshed. Cookies combine
+with `YOUTUBE_PROXY_URL` when both are configured.
 
 ## Architecture
 
@@ -109,6 +124,11 @@ node scripts/build-assets.mjs   # PNG icons, favicon.ico, 21 service SVGs, ffmpe
 ```
 
 ## Deploy notes
+
+If YouTube works locally but fails on a VPS, see
+[VPS YouTube troubleshooting](docs/vps-youtube-troubleshooting.md). Playlist
+analysis and engine health can succeed while YouTube challenges video requests
+from the server.
 
 - Serve behind any reverse proxy; gzip is on, add brotli at the proxy if available.
 - Hashed assets (`/_next/static`, `/fonts`, `/icons`, `/mascot`, `/vendor`) ship

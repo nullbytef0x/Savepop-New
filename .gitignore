@@ -13,6 +13,7 @@
 *.pem
 npm-debug.log*
 .env*.local
+.env.youtube-proxy
 
 # typescript
 *.tsbuildinfo
@@ -20,3 +21,7 @@ next-env.d.ts
 
 # local scratch
 /tmp/
+
+# operator secrets (cookies.txt etc.) — only the README is tracked
+/secrets/*
+!/secrets/README.md
