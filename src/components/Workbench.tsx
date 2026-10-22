@@ -10,6 +10,13 @@ import {
   saveNative,
   type PickerEntry,
 } from "@/lib/api";
+import {
+  AUDIO_FORMAT_OPTIONS,
+  audioOverrides,
+  settingsAudioLabel,
+  settingsVideoLabel,
+  VIDEO_QUALITY_OPTIONS,
+} from "@/lib/output-options";
 import { queueAdd, queueUpdate } from "@/lib/queue";
 import { useSettings } from "@/lib/settings";
 import type { DownloadMode } from "@/lib/types";
@@ -72,6 +79,10 @@ export function Workbench({
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ url: string; entries: PickerEntry[] } | null>(null);
   const [playlistPrompt, setPlaylistPrompt] = useState<string | null>(null);
+  // "settings" follows the on-device settings; anything else is an explicit
+  // per-download override (video quality, or audio "format[:bitrate]").
+  const [videoChoice, setVideoChoice] = useState("settings");
+  const [audioChoice, setAudioChoice] = useState("settings");
   const [isCoarse, setIsCoarse] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -100,7 +111,17 @@ export function Workbench({
       const controller = new AbortController();
       abortRef.current = controller;
       try {
-        const res = await apiPrepare(url, mode, settings, { item, mp3Override }, controller.signal);
+        const overrides: { mp3Override?: boolean; videoQuality?: string; audioFormat?: string; audioBitrate?: string } = {};
+        if (mode === "audio") {
+          if (audioChoice === "settings") {
+            if (mp3Override) overrides.mp3Override = true;
+          } else {
+            Object.assign(overrides, audioOverrides(audioChoice));
+          }
+        } else if (videoChoice !== "settings") {
+          overrides.videoQuality = videoChoice;
+        }
+        const res = await apiPrepare(url, mode, settings, { item, ...overrides }, controller.signal);
         if (res.kind === "picker") {
           queueUpdate(qid, { status: "waiting", filename: res.title });
           setPicker({ url, entries: res.entries });
@@ -133,7 +154,7 @@ export function Workbench({
         setPhase("idle");
       }
     },
-    [mode, settings, mp3Override],
+    [mode, settings, mp3Override, videoChoice, audioChoice],
   );
 
   const openPlaylistTool = useCallback(
@@ -266,6 +287,45 @@ export function Workbench({
             Mute
           </button>
         </div>
+        {mode === "audio" ? (
+          <label className="workbench-note" style={{ margin: 0 }}>
+            <span className="visually-hidden">Audio format</span>
+            <select
+              className="btn"
+              style={{ paddingRight: 28 }}
+              value={audioChoice}
+              disabled={busy}
+              onChange={(e) => setAudioChoice(e.target.value)}
+            >
+              <option value="settings">
+                From settings ({settingsAudioLabel(settings, mp3Override)})
+              </option>
+              {AUDIO_FORMAT_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <label className="workbench-note" style={{ margin: 0 }}>
+            <span className="visually-hidden">Video quality</span>
+            <select
+              className="btn"
+              style={{ paddingRight: 28 }}
+              value={videoChoice}
+              disabled={busy}
+              onChange={(e) => setVideoChoice(e.target.value)}
+            >
+              <option value="settings">From settings ({settingsVideoLabel(settings)})</option>
+              {VIDEO_QUALITY_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button type="button" className="btn btn-elevated" onClick={() => void onPaste()}>
           <IconClipboard />
           {/* Label chosen by CSS at first paint to avoid any hydration shift. */}

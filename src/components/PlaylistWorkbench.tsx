@@ -11,6 +11,11 @@ import {
   isLikelyUrl,
   type PlaylistInfo,
 } from "@/lib/api";
+import {
+  AUDIO_FORMAT_OPTIONS,
+  settingsVideoLabel,
+  VIDEO_QUALITY_OPTIONS,
+} from "@/lib/output-options";
 import { queueAdd, queueUpdate } from "@/lib/queue";
 import { useSettings } from "@/lib/settings";
 import { IconClipboard, IconLink, IconLoader, IconX } from "./icons";
@@ -37,25 +42,15 @@ function parseOutput(value: string): OutputChoice {
   return { mode: "auto", ...(a && a !== "settings" ? { videoQuality: a } : {}) };
 }
 
-const VIDEO_OPTIONS: [string, string][] = [
-  ["v:max", "Best available"],
-  ["v:2160", "2160p (4K)"],
-  ["v:1440", "1440p"],
-  ["v:1080", "1080p"],
-  ["v:720", "720p"],
-  ["v:480", "480p"],
-  ["v:360", "360p"],
-];
+const VIDEO_OPTIONS: [string, string][] = VIDEO_QUALITY_OPTIONS.map(([v, label]) => [
+  `v:${v}`,
+  label,
+]);
 
-const AUDIO_OPTIONS: [string, string][] = [
-  ["a:mp3:320", "MP3 · 320 kbps"],
-  ["a:mp3:256", "MP3 · 256 kbps"],
-  ["a:mp3:192", "MP3 · 192 kbps"],
-  ["a:mp3:128", "MP3 · 128 kbps"],
-  ["a:ogg", "OGG"],
-  ["a:opus", "Opus"],
-  ["a:wav", "WAV (uncompressed)"],
-];
+const AUDIO_OPTIONS: [string, string][] = AUDIO_FORMAT_OPTIONS.map(([v, label]) => [
+  `a:${v}`,
+  label,
+]);
 
 export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
   const settings = useSettings();
@@ -334,10 +329,7 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
                 style={{ paddingRight: 28 }}
               >
                 <optgroup label="MP4 video">
-                  <option value="v:settings">
-                    From settings (
-                    {settings.videoQuality === "max" ? "best" : `${settings.videoQuality}p`})
-                  </option>
+                  <option value="v:settings">From settings ({settingsVideoLabel(settings)})</option>
                   {VIDEO_OPTIONS.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
