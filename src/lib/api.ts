@@ -103,7 +103,14 @@ export function apiPrepare(
   url: string,
   mode: DownloadMode,
   settings: Settings,
-  extra?: { item?: number; mp3Override?: boolean },
+  /** Explicit per-request overrides; spread after the settings-derived options. */
+  extra?: {
+    item?: number;
+    mp3Override?: boolean;
+    videoQuality?: string;
+    audioFormat?: string;
+    audioBitrate?: string;
+  },
   signal?: AbortSignal,
 ): Promise<PrepareResponse> {
   return post<PrepareResponse>(

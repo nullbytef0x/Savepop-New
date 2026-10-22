@@ -17,6 +17,46 @@ import { IconClipboard, IconLink, IconLoader, IconX } from "./icons";
 
 type ItemState = "idle" | "waiting" | "preparing" | "downloading" | "completed" | "failed";
 
+/**
+ * Output menu: the full matrix the processing engine supports. Encoded select
+ * values — "v:settings" | "v:<quality>" for video, "a:<format>[:<bitrate>]"
+ * for audio-only. Fields left unset fall back to the on-device settings.
+ */
+interface OutputChoice {
+  mode: "auto" | "audio";
+  videoQuality?: string;
+  audioFormat?: string;
+  audioBitrate?: string;
+}
+
+function parseOutput(value: string): OutputChoice {
+  const [kind, a, b] = value.split(":");
+  if (kind === "a") {
+    return { mode: "audio", audioFormat: a, ...(b ? { audioBitrate: b } : {}) };
+  }
+  return { mode: "auto", ...(a && a !== "settings" ? { videoQuality: a } : {}) };
+}
+
+const VIDEO_OPTIONS: [string, string][] = [
+  ["v:max", "Best available"],
+  ["v:2160", "2160p (4K)"],
+  ["v:1440", "1440p"],
+  ["v:1080", "1080p"],
+  ["v:720", "720p"],
+  ["v:480", "480p"],
+  ["v:360", "360p"],
+];
+
+const AUDIO_OPTIONS: [string, string][] = [
+  ["a:mp3:320", "MP3 · 320 kbps"],
+  ["a:mp3:256", "MP3 · 256 kbps"],
+  ["a:mp3:192", "MP3 · 192 kbps"],
+  ["a:mp3:128", "MP3 · 128 kbps"],
+  ["a:ogg", "OGG"],
+  ["a:opus", "Opus"],
+  ["a:wav", "WAV (uncompressed)"],
+];
+
 export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
   const settings = useSettings();
   const [value, setValue] = useState("");
@@ -24,7 +64,7 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
   const [playlist, setPlaylist] = useState<PlaylistInfo | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("");
-  const [format, setFormat] = useState<"mp4" | "mp3">("mp4");
+  const [output, setOutput] = useState("v:settings");
   const [subtitles, setSubtitles] = useState<"none" | "embed" | "srt">("none");
   const [states, setStates] = useState<Record<string, { state: ItemState; progress?: number; error?: string }>>({});
   const [running, setRunning] = useState(false);
@@ -130,13 +170,17 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
       const prefix = String(i + 1).padStart(2, "0");
       try {
         setItem(entry.id, { state: "preparing" });
-        const res = await apiPrepare(entry.url, format === "mp3" ? "audio" : "auto", settings, {
-          mp3Override: format === "mp3",
-        });
+        const choice = parseOutput(output);
+        // Only send explicit overrides; absent keys keep the settings values.
+        const overrides: Record<string, string> = {};
+        if (choice.videoQuality) overrides.videoQuality = choice.videoQuality;
+        if (choice.audioFormat) overrides.audioFormat = choice.audioFormat;
+        if (choice.audioBitrate) overrides.audioBitrate = choice.audioBitrate;
+        const res = await apiPrepare(entry.url, choice.mode, settings, overrides);
         if (res.kind !== "files") throw new ApiError("PICKER", "Unexpected multi-item entry.");
         setItem(entry.id, { state: "downloading", progress: 0 });
         for (const file of res.files) {
-          if (format === "mp4" && subtitles === "none" && /\.(srt|vtt)$/.test(file.filename)) continue;
+          if (choice.mode === "auto" && subtitles === "none" && /\.(srt|vtt)$/.test(file.filename)) continue;
           const data = await fetchPrepared(file, (fr) => {
             setItem(entry.id, { state: "downloading", progress: fr });
             queueUpdate(qid, {
@@ -187,7 +231,7 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
         : `${collected.length} file${collected.length === 1 ? "" : "s"} packaged into the ZIP.`,
     );
     setRunning(false);
-  }, [playlist, selected, format, subtitles, settings]);
+  }, [playlist, selected, output, subtitles, settings]);
 
   const onPaste = async () => {
     try {
@@ -283,17 +327,33 @@ export function PlaylistWorkbench({ placeholder }: { placeholder: string }) {
             <label className="workbench-note" style={{ margin: 0 }}>
               <span className="visually-hidden">Output format</span>
               <select
-                value={format}
-                onChange={(e) => setFormat(e.target.value as "mp4" | "mp3")}
+                value={output}
+                onChange={(e) => setOutput(e.target.value)}
                 disabled={running}
                 className="btn"
                 style={{ paddingRight: 28 }}
               >
-                <option value="mp4">MP4 video ({settings.videoQuality === "max" ? "best" : `${settings.videoQuality}p`})</option>
-                <option value="mp3">MP3 audio ({settings.audioBitrate} kbps)</option>
+                <optgroup label="MP4 video">
+                  <option value="v:settings">
+                    From settings (
+                    {settings.videoQuality === "max" ? "best" : `${settings.videoQuality}p`})
+                  </option>
+                  {VIDEO_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Audio only">
+                  {AUDIO_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </label>
-            {format === "mp4" ? (
+            {output.startsWith("v:") ? (
               <label className="workbench-note" style={{ margin: 0 }}>
                 <span className="visually-hidden">Subtitles</span>
                 <select
