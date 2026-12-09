@@ -17,8 +17,20 @@ docker compose up -d --build
 # → http://localhost:3000
 ```
 
-The image bundles Node 22, ffmpeg, python3 and the latest yt-dlp release. Rebuilding the
-image refreshes yt-dlp (extractors change often — rebuild periodically).
+The image bundles Node 22, ffmpeg, python3 and yt-dlp **2026.12.06**, the latest
+stable release checked on 9 December 2026. The version is pinned by the
+`YTDLP_VERSION` build argument in `Dockerfile`, so regular rebuilds keep the same
+yt-dlp version.
+To upgrade, update that default to a newer release, then run:
+
+```bash
+docker compose up -d --build
+docker compose exec -T savepop yt-dlp --version
+```
+
+Changing the version invalidates Docker's yt-dlp installation cache. For a temporary
+version override, use `docker compose build --build-arg YTDLP_VERSION=<version>`
+followed by `docker compose up -d`.
 
 ## Local development
 
