@@ -48,8 +48,12 @@ export interface Tool {
   videoOnly?: boolean;
   steps: [ToolStep, ToolStep, ToolStep];
   features: [ToolFeature, ToolFeature, ToolFeature];
-  editorials: [ToolEditorial, ToolEditorial];
-  faqs: [ToolFaq, ToolFaq, ToolFaq];
+  /** Two or more editorial sections. */
+  editorials: ToolEditorial[];
+  /** Three or more FAQs (rendered on the page and in FAQPage JSON-LD). */
+  faqs: ToolFaq[];
+  /** ISO date of the last meaningful content change (sitemap lastmod). */
+  updated?: string;
   /** Playlist tool renders a different workbench. */
   playlist?: boolean;
 }

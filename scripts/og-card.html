@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  Source for /public/og/savepop-og.png (1200x630 social preview card).
+  Render with any headless browser at a 1200x630 viewport from the repo root,
+  e.g. Chrome: --headless --screenshot --window-size=1200,630 scripts/og-card.html
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "SavePop Sans";
+    font-weight: 200 1000;
+    src: url(../public/fonts/savepop-sans-latin.woff2) format("woff2");
+  }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "SavePop Sans", sans-serif;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 64px;
+    padding: 0 88px;
+    box-sizing: border-box;
+    border-bottom: 18px solid #58cc02;
+  }
+  img { width: 300px; height: 300px; flex: none; }
+  h1 { margin: 0; font-size: 108px; font-weight: 900; color: #30363b; letter-spacing: -2px; line-height: 1; }
+  p { margin: 20px 0 0; font-size: 44px; font-weight: 700; color: #30363b; line-height: 1.2; }
+  .sources { margin-top: 28px; font-size: 27px; white-space: nowrap; font-weight: 700; color: #247c54; }
+  .tag { margin-top: 10px; font-size: 28px; font-weight: 600; color: #68727c; }
+</style>
+</head>
+<body>
+  <img src="../public/icons/savepop.svg" alt="">
+  <div>
+    <h1>SavePop</h1>
+    <p>Free online video downloader</p>
+    <div class="sources">YouTube · Facebook · Instagram · TikTok · X · 16 more</div>
+    <div class="tag">No ads · No account · Public media only</div>
+  </div>
+</body>
+</html>

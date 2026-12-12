@@ -1,5 +1,5 @@
 import type { Guide } from "./guides";
-import { OG_IMAGE, SITE_NAME, abs } from "./site";
+import { OG_CARD, OG_IMAGE, SITE_NAME, abs } from "./site";
 import type { Tool } from "./types";
 import type { Crumb } from "@/components/Breadcrumbs";
 import { breadcrumbJsonLd } from "@/components/Breadcrumbs";
@@ -75,7 +75,7 @@ export function articleGraph(guide: Guide, crumbs: Crumb[]) {
         headline: guide.h1,
         description: guide.description,
         mainEntityOfPage: abs(path),
-        image: OG_IMAGE,
+        image: OG_CARD,
         dateModified: guide.dateModified,
         author: { "@type": "Organization", name: SITE_NAME, url: abs("/") },
         publisher: {

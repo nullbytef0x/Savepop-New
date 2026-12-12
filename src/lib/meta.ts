@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { OG_IMAGE, SITE_NAME, abs } from "./site";
+import { OG_CARD, SITE_NAME, abs } from "./site";
 
 export function buildMetadata({
   title,
@@ -34,13 +34,13 @@ export function buildMetadata({
       title,
       description,
       url,
-      images: [{ url: OG_IMAGE, alt: "SavePop media downloader" }],
+      images: [{ url: OG_CARD, width: 1200, height: 630, alt: "SavePop media downloader" }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: [OG_IMAGE],
+      images: [OG_CARD],
     },
   };
 }

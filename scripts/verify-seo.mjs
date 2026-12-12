@@ -8,6 +8,7 @@
  *   - robots meta (index, follow, max-image-preview:large…)
  *   - viewport has no maximum-scale
  *   - JSON-LD parses; tool pages carry the 4-node @graph
+ *   - twitter:card is summary_large_image; /llms.txt lists every tool and guide
  *   - content visible server-side (hero text present in raw HTML)
  *
  * Usage: node scripts/verify-seo.mjs [baseUrl]   (default http://localhost:3000)
@@ -45,6 +46,9 @@ const PAGES = {
   "/tools/streamable-video-downloader": ["Streamable Video Downloader – Save Clips Online | SavePop", "Download public Streamable clips online. Paste a clip, embed or share URL and save the available video."],
   "/tools/tumblr-video-downloader": ["Tumblr Video Downloader – Save Public Posts | SavePop", "Download video from public Tumblr posts. Paste the post URL and save the available video or audio in your browser."],
   "/tools/vk-video-downloader": ["VK Video Downloader – Save Public Videos & Clips | SavePop", "Download public VK videos and clips online. Paste a VK or VK Video URL and save the available video file."],
+  "/tools/twitter-gif-downloader": ["Twitter GIF Downloader – Save X GIFs as MP4 | SavePop", "Download GIFs from public X and Twitter posts. Paste the post link and save the animated clip as an MP4 file that plays on any device."],
+  "/tools/facebook-reels-downloader": ["Facebook Reels Downloader – Save Public Reels | SavePop", "Download public Facebook Reels online. Paste the Reel link, then save the vertical video, its audio or a muted copy from your browser."],
+  "/tools/instagram-reels-downloader": ["Instagram Reels Downloader – Save Public Reels | SavePop", "Download public Instagram Reels online. Paste the Reel link and save the video, its audio or a muted copy in your browser with no login."],
   "/guides": ["Video Download Guides & Troubleshooting | SavePop", "Understand which links work, how format choices affect the result, and what to check when a public video cannot be processed."],
   "/guides/how-to-download-facebook-videos": ["How to Download Facebook Videos Safely | SavePop Guide", "Learn how to copy the correct Facebook video or Reel URL, confirm it is public, choose an output and troubleshoot links that cannot be processed."],
   "/guides/how-to-download-youtube-playlists": ["How to Download a YouTube Playlist to ZIP | SavePop Guide", "Select specific videos from a public YouTube playlist, choose MP4 or MP3 output, add subtitles and package completed files in a ZIP."],
@@ -108,6 +112,9 @@ for (const [path, [title, description]] of entries) {
   const robots = html.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? "";
   assert(path, /index, follow/.test(robots) && /max-image-preview:large/.test(robots), "robots meta", robots);
 
+  const twCard = html.match(/<meta name="twitter:card" content="([^"]*)"/)?.[1] ?? "";
+  assert(path, twCard === "summary_large_image", "twitter:card", twCard);
+
   // JSON-LD must parse.
   const ldBlocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   for (const [, raw] of ldBlocks) {
@@ -138,7 +145,15 @@ assert("/robots.txt", /Disallow:\s*\/api/.test(robotsTxt) && /Disallow:\s*\/vers
 
 const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
 const urlCount = (sitemap.match(/<loc>/g) ?? []).length;
-assert("/sitemap.xml", urlCount === 37, `sitemap has ${urlCount} URLs (want 37)`);
+const wantUrls = Object.keys(PAGES).length;
+assert("/sitemap.xml", urlCount === wantUrls, `sitemap has ${urlCount} URLs (want ${wantUrls})`);
+
+// llms.txt lists every indexable tool and guide page.
+const llms = await (await fetch(`${BASE}/llms.txt`)).text();
+assert("/llms.txt", llms.startsWith("# SavePop"), "llms.txt heading");
+for (const p of Object.keys(PAGES).filter((p) => /^\/(tools|guides)\/./.test(p) && !p.endsWith("downloaders"))) {
+  assert("/llms.txt", llms.includes(`${p})`), `llms.txt missing ${p}`);
+}
 for (const p of Object.keys(PAGES)) {
   assert("/sitemap.xml", sitemap.includes(`${p === "/" ? "" : p}</loc>`), `sitemap missing ${p}`);
 }
