@@ -14,6 +14,16 @@ export const PERMISSION_LINE =
 
 export const OG_IMAGE = `${SITE_ORIGIN}/icons/savepop-512.png`;
 
+/** 1200x630 social preview card (source: scripts/og-card.html). */
+export const OG_CARD = `${SITE_ORIGIN}/og/savepop-og.png`;
+
+/** Content dates for sitemap lastmod (ISO). Bump when a page's copy changes. */
+export const SITE_RELEASED = "2026-12-09";
+export const CONTENT_UPDATED: Record<string, string> = {
+  "/tools": "2026-12-13",
+  "/tools/video-downloaders": "2026-12-13",
+};
+
 export function abs(path: string): string {
   return `${SITE_ORIGIN}${path}`;
 }

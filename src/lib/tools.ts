@@ -310,6 +310,31 @@ const flagships: Tool[] = [
           "Auto keeps the normal media. Audio extracts the soundtrack when possible. Mute keeps the picture but removes audio, which is useful for editing or silent presentations.",
         ],
       },
+      {
+        h2: "Which Facebook links work",
+        paragraphs: [
+          "Facebook shares the same video under several address styles. SavePop accepts the public forms below; each one must point to a single video or Reel rather than a feed, profile or search page.",
+        ],
+        bullets: [
+          "facebook.com/watch/?v= video links",
+          "facebook.com/reel/ links for public Reels",
+          "facebook.com/{page}/videos/ links from public Pages",
+          "fb.watch short links copied from the Share menu",
+          "m.facebook.com links copied on a phone",
+        ],
+      },
+      {
+        h2: "Saving Facebook videos on a phone",
+        paragraphs: [
+          "In the Facebook app, tap Share on the video or Reel, then Copy link. Open SavePop in your mobile browser, paste the link and download. On iPhone the file goes to the Files app (Downloads folder); from there you can choose Save Video to add it to Photos. On Android it lands in your Downloads folder and appears in the gallery.",
+        ],
+      },
+      {
+        h2: "Quality and file size",
+        paragraphs: [
+          "Facebook usually publishes a standard-definition and a high-definition version of each video. SavePop offers the versions Facebook makes available for that post, so the best result can never be sharper than the original upload. Reels are vertical and typically small; longer Page videos in HD can run to hundreds of megabytes.",
+        ],
+      },
     ],
     faqs: [
       {
@@ -324,7 +349,32 @@ const flagships: Tool[] = [
         q: "Can SavePop download private Facebook videos?",
         a: "No. SavePop is designed for public media and does not bypass Facebook privacy controls.",
       },
+      {
+        q: "Can I download Facebook videos in HD?",
+        a: "Yes, when the video was uploaded in HD and Facebook offers an HD stream for the public post. SavePop shows the qualities that are available; it cannot add detail that the original upload does not have.",
+      },
+      {
+        q: "How do I download a Facebook video on iPhone?",
+        a: "Copy the video's link from Share > Copy link, paste it into SavePop in Safari and press Download. Safari saves the file to Files > Downloads, where you can open it and choose Save Video to move it into Photos.",
+      },
+      {
+        q: "Can I download a video from a private Facebook group?",
+        a: "No. Group videos visible only to members require a Facebook login, and SavePop only processes media that anyone can open without signing in.",
+      },
+      {
+        q: "Can I save only the audio from a Facebook video?",
+        a: "Yes. Select Audio before downloading and SavePop extracts the soundtrack as an audio file instead of saving the full video.",
+      },
+      {
+        q: "Do fb.watch links work?",
+        a: "Yes. Paste the fb.watch link as copied from the Share menu. If an old short link has expired, open the video and copy a fresh link.",
+      },
+      {
+        q: "Can I download Facebook live videos?",
+        a: "Finished live broadcasts that are saved as public videos can usually be downloaded like any other video. A stream that is still live cannot be saved until it ends.",
+      },
     ],
+    updated: "2026-12-13",
   },
   {
     slug: "instagram-video-downloader",
@@ -490,6 +540,24 @@ const flagships: Tool[] = [
           "Protected accounts, deleted posts, private communities and restricted media are not supported. Output quality is limited to the streams published by the source.",
         ],
       },
+      {
+        h2: "How to copy an X post link",
+        paragraphs: [
+          "On the web, open the post and copy the address from the browser bar; it looks like x.com/username/status/1234567890. In the X app, tap the Share icon under the post and choose Copy link. Links copied from twitter.com still work, and any tracking text after a question mark can stay.",
+        ],
+      },
+      {
+        h2: "Saving X videos on iPhone and Android",
+        paragraphs: [
+          "Paste the copied link into SavePop in Safari or Chrome on your phone and press Download. On iPhone the video is saved to Files > Downloads, where Save Video moves it into Photos. On Android it goes to the Downloads folder and shows up in your gallery app.",
+        ],
+      },
+      {
+        h2: "Quality and GIFs",
+        paragraphs: [
+          "X stores most videos in several resolutions, commonly up to 720p or 1080p depending on the upload. SavePop offers the versions the post exposes. Animated GIFs on X are stored as short silent MP4 clips, so they download as MP4 files; the Twitter GIF downloader explains this in more detail.",
+        ],
+      },
     ],
     faqs: [
       {
@@ -504,7 +572,32 @@ const flagships: Tool[] = [
         q: "Can I extract only the audio from an X video?",
         a: "Select Audio before downloading to extract the available sound track.",
       },
+      {
+        q: "How do I download an X video on iPhone?",
+        a: "In the X app tap Share > Copy link, open SavePop in Safari, paste the link and press Download. The file is saved to Files > Downloads; open it and choose Save Video to add it to Photos.",
+      },
+      {
+        q: "What quality do X video downloads have?",
+        a: "SavePop offers the resolutions X publishes for that post, often up to 720p or 1080p. The download cannot be sharper than the video the poster uploaded.",
+      },
+      {
+        q: "Can I download a GIF from X?",
+        a: "Yes. X stores GIFs as short MP4 clips, so SavePop saves them as MP4 files that play everywhere. Use the Twitter GIF downloader page for GIF-specific tips.",
+      },
+      {
+        q: "What if the post has more than one video?",
+        a: "Open the clip you want inside the post; X adds /video/2, /video/3 and so on to the address. Copy that address and paste it into SavePop to target that specific clip.",
+      },
+      {
+        q: "Why does an X video download fail?",
+        a: "The post may be deleted, from a protected account, marked as sensitive so it requires a login, or temporarily unavailable. Check that the post opens while signed out, copy a fresh link and try again.",
+      },
+      {
+        q: "Does SavePop need my X account?",
+        a: "No. SavePop never asks for your X login and works only with posts that are publicly visible.",
+      },
     ],
+    updated: "2026-12-13",
   },
 ];
 
@@ -538,6 +631,12 @@ interface StandardPlatform {
   limitationsLine: string;
   videoOnly?: boolean;
   presetMode?: "audio";
+  /** Platform-specific sections appended after the two template sections. */
+  extraEditorials?: ToolEditorial[];
+  /** Platform-specific FAQs appended after the three template FAQs. */
+  extraFaqs?: ToolFaq[];
+  /** ISO date of the last meaningful content change (sitemap lastmod). */
+  updated?: string;
 }
 
 const standardPlatforms: StandardPlatform[] = [
@@ -566,6 +665,56 @@ const standardPlatforms: StandardPlatform[] = [
     supportedLine: "SavePop supports public Reddit post URLs and direct Reddit-hosted video links.",
     limitationsLine:
       "Deleted posts, private communities, mature-content gates and externally embedded media may not be retrievable.",
+    extraEditorials: [
+      {
+        h2: "Why Reddit videos lose their sound",
+        paragraphs: [
+          "Reddit stores the picture and the soundtrack of a hosted video as two separate files. Saving the video stream on its own, as many quick methods do, produces a silent clip. SavePop fetches both parts and combines them into one MP4, so the download plays with sound.",
+          "If a clip still has no audio after downloading, the original upload was probably silent. Check the post on Reddit with the sound turned on.",
+        ],
+      },
+      {
+        h2: "Links that work",
+        paragraphs: [
+          "Use the address of the post itself. All of these forms point to one video:",
+        ],
+        bullets: [
+          "reddit.com/r/{subreddit}/comments/{id}/… post links",
+          "Short links from the app's Share > Copy link (reddit.com/r/…/s/…)",
+          "old.reddit.com and new reddit.com addresses",
+          "v.redd.it links that point directly at Reddit-hosted video",
+        ],
+      },
+      {
+        h2: "Crossposts and external videos",
+        paragraphs: [
+          "A crosspost usually points to the original post's video, which SavePop can read as long as that original is public. Posts that only link to YouTube, Streamable or another site are not Reddit-hosted video; open the linked page and use the matching SavePop tool instead.",
+        ],
+      },
+    ],
+    extraFaqs: [
+      {
+        q: "Will my Reddit download have sound?",
+        a: "Yes, when the original post has audio. SavePop combines Reddit's separate video and audio streams into one MP4 so the file plays with sound.",
+      },
+      {
+        q: "Can I download a Reddit video on iPhone?",
+        a: "Tap Share > Copy link in the Reddit app, open SavePop in Safari, paste the link and press Download. Find the file in Files > Downloads and choose Save Video to add it to Photos.",
+      },
+      {
+        q: "Can I download Reddit GIFs?",
+        a: "Reddit-hosted GIF posts are stored as video, so SavePop saves them as MP4 files. Image-only posts are not supported.",
+      },
+      {
+        q: "Do v.redd.it links work?",
+        a: "Yes. Paste the v.redd.it address or the full post link; both identify the same Reddit-hosted video.",
+      },
+      {
+        q: "Can I save only the audio from a Reddit video?",
+        a: "Yes. Select Audio before downloading to extract the soundtrack as an audio file.",
+      },
+    ],
+    updated: "2026-12-13",
   },
   {
     slug: "twitch-clip-downloader",
@@ -643,6 +792,60 @@ const standardPlatforms: StandardPlatform[] = [
     supportedLine: "Public video Pin pages and current Pinterest short links are supported.",
     limitationsLine:
       "Private boards, image-only Pins, deleted posts and links that require an account may not provide downloadable video.",
+    extraEditorials: [
+      {
+        h2: "How to copy a Pinterest video link",
+        paragraphs: [
+          "Open the video Pin itself, not the board or search results it appears in. On the website, copy the address from the browser bar; it looks like pinterest.com/pin/1234567890. In the Pinterest app, tap the Share icon and choose Copy link, which gives a short pin.it address. Both forms work in SavePop.",
+        ],
+      },
+      {
+        h2: "Saving Pinterest videos on a phone",
+        paragraphs: [
+          "Paste the copied link into SavePop in your mobile browser and press Download. On iPhone the MP4 is saved to Files > Downloads, and Save Video moves it into Photos. On Android it appears in the Downloads folder and your gallery.",
+        ],
+      },
+      {
+        h2: "Video Pins, Idea Pins and image Pins",
+        paragraphs: [
+          "Pinterest mixes several Pin types. SavePop can save the video from a public video Pin and from video pages of multi-page Idea Pins when Pinterest exposes them as video. Image-only Pins and Pins that link out to another website have no Pinterest-hosted video to download.",
+        ],
+        bullets: [
+          "Video Pin: downloads as MP4.",
+          "Idea Pin with video: downloads the video Pinterest provides for that Pin.",
+          "Image Pin or external link: nothing to download here; open the linked site instead.",
+        ],
+      },
+      {
+        h2: "Quality",
+        paragraphs: [
+          "Pinterest usually publishes video Pins in a few resolutions, often up to 720p or 1080p for recent uploads. SavePop offers the versions that the Pin exposes, so the result matches the original upload rather than exceeding it.",
+        ],
+      },
+    ],
+    extraFaqs: [
+      {
+        q: "Do pin.it short links work?",
+        a: "Yes. Paste the pin.it link as copied from the Pinterest app. SavePop follows it to the full Pin page and finds the video.",
+      },
+      {
+        q: "How do I download a Pinterest video on iPhone?",
+        a: "Tap Share > Copy link on the Pin, open SavePop in Safari, paste the link and press Download. The file is saved to Files > Downloads; open it and choose Save Video to add it to Photos.",
+      },
+      {
+        q: "Can I download Pinterest Idea Pins?",
+        a: "When an Idea Pin contains video that Pinterest makes publicly available, SavePop can save it. Image pages inside an Idea Pin are not video and cannot be downloaded here.",
+      },
+      {
+        q: "Why does SavePop say there is no video on my Pin?",
+        a: "The Pin may be image-only, link to video hosted on another site, belong to a private board, or have been removed. Open the Pin while signed out to confirm the video plays there.",
+      },
+      {
+        q: "Can I save the sound from a Pinterest video?",
+        a: "Yes, when the video has an audio track. Select Audio before downloading to extract it.",
+      },
+    ],
+    updated: "2026-12-13",
   },
   {
     slug: "snapchat-video-downloader",
@@ -953,6 +1156,201 @@ const standardPlatforms: StandardPlatform[] = [
     limitationsLine: "Private, login-only, region-restricted, protected and deleted VK media cannot be downloaded.",
     videoOnly: true,
   },
+  {
+    slug: "twitter-gif-downloader",
+    name: "Twitter GIF Downloader",
+    platform: "X",
+    lowercase: "x",
+    cardName: "X GIFs",
+    category: "video",
+    icon: "x",
+    title: "Twitter GIF Downloader – Save X GIFs as MP4 | SavePop",
+    description:
+      "Download GIFs from public X and Twitter posts. Paste the post link and save the animated clip as an MP4 file that plays on any device.",
+    eyebrow: "Animated GIFs from public posts",
+    h1: "Download GIFs from X and Twitter",
+    intro:
+      "X stores animated GIFs as short, silent video clips. Paste the link of a public post that contains a GIF and SavePop saves the clip as an MP4 that plays on phones, computers and in editing apps.",
+    chips: ["X GIFs", "Twitter GIFs", "x.com and twitter.com links"],
+    formatsBadge: "MP4 clip",
+    outputPhrase: "MP4 clip",
+    workbenchSubject: "public X post with a GIF",
+    placeholder: "Paste an X post URL",
+    step1Title: "Copy the post link",
+    step1Tip: "Open the post that contains the GIF and copy its link from Share > Copy link or from the browser address bar.",
+    supportedLine: "Public x.com and twitter.com posts that contain an animated GIF are supported.",
+    limitationsLine:
+      "GIFs in protected accounts, deleted posts, direct messages and posts that require a login cannot be downloaded.",
+    videoOnly: true,
+    extraEditorials: [
+      {
+        h2: "Why X GIFs download as MP4",
+        paragraphs: [
+          "When someone posts a GIF, X converts it into a small MP4 video and plays it on a loop. There is no original .gif file left on X to download, so the clip X serves is the best copy available. MP4 is also far smaller than the same animation as a .gif, and it keeps smoother colours.",
+        ],
+      },
+      {
+        h2: "Using the MP4 where a GIF is expected",
+        paragraphs: [
+          "Most messaging apps, social networks and slide tools accept MP4 clips directly and loop short ones automatically. If a service insists on a real .gif file, run the MP4 through any video-to-GIF converter; expect the .gif to be several times larger.",
+        ],
+        bullets: [
+          "Reposting to X or another network: upload the MP4 as is.",
+          "Chat apps and presentations: MP4 usually works and looks sharper.",
+          "Forums or tools that only accept .gif: convert the MP4 after downloading.",
+        ],
+      },
+    ],
+    extraFaqs: [
+      {
+        q: "Can I get a .gif file instead of an MP4?",
+        a: "X only stores GIFs as MP4 video, so SavePop saves the MP4. If you need a .gif, convert the downloaded clip with a video-to-GIF tool.",
+      },
+      {
+        q: "Do GIF downloads from X have sound?",
+        a: "No. GIFs on X are silent loops. If the post contains a regular video with sound, use the X video downloader instead.",
+      },
+      {
+        q: "How do I save an X GIF on iPhone?",
+        a: "Tap Share > Copy link on the post, paste it into SavePop in Safari and press Download. Open the file in Files > Downloads and choose Save Video to add it to Photos, where it plays as a loop.",
+      },
+      {
+        q: "Can I download GIFs from replies?",
+        a: "Yes, if the reply is public. Open the reply on its own so the address ends in /status/ followed by its number, copy that link and paste it into SavePop.",
+      },
+    ],
+    updated: "2026-12-13",
+  },
+  {
+    slug: "facebook-reels-downloader",
+    name: "Facebook Reels Downloader",
+    platform: "Facebook",
+    lowercase: "facebook reel",
+    cardName: "Facebook Reels",
+    category: "video",
+    icon: "facebook",
+    title: "Facebook Reels Downloader – Save Public Reels | SavePop",
+    description:
+      "Download public Facebook Reels online. Paste the Reel link, then save the vertical video, its audio or a muted copy from your browser.",
+    eyebrow: "Public Facebook Reels",
+    h1: "Download Facebook Reels",
+    intro:
+      "Paste the link of a public Facebook Reel and SavePop prepares the vertical video for your device. Keep the full Reel, extract its audio or save a muted copy.",
+    chips: ["Facebook Reels", "facebook.com/reel links", "fb.watch links"],
+    formatsBadge: "MP4 video · Audio only · Muted video",
+    outputPhrase: "MP4 video, audio-only or muted video",
+    workbenchSubject: "public Facebook Reel",
+    placeholder: "Paste a Facebook Reel URL",
+    step1Title: "Copy the Reel link",
+    step1Tip: "In the Facebook app tap Share on the Reel and choose Copy link; on the web, copy the facebook.com/reel/ address.",
+    supportedLine: "Public facebook.com/reel/ links and fb.watch short links to Reels are supported.",
+    limitationsLine:
+      "Reels shared only with friends, posted in private groups, limited by audience settings or removed cannot be downloaded.",
+    extraEditorials: [
+      {
+        h2: "Reels compared with regular Facebook videos",
+        paragraphs: [
+          "Reels are short vertical videos made for phones, so downloads are usually 9:16 MP4 files that are quick to save. Longer horizontal videos from Pages and profiles work the same way; the Facebook video downloader covers those links in more detail.",
+        ],
+      },
+      {
+        h2: "Saving a Reel on a phone",
+        paragraphs: [
+          "Copy the Reel link, open SavePop in Safari or Chrome, paste it and press Download. On iPhone the file is saved to Files > Downloads, where Save Video moves it into Photos. On Android it lands in Downloads and shows up in your gallery.",
+        ],
+      },
+      {
+        h2: "Keeping just the sound",
+        paragraphs: [
+          "Choose Audio before downloading to save only the soundtrack, for example a voice-over you recorded. Music in Reels often belongs to its artists, so only reuse audio you have permission to use.",
+        ],
+      },
+    ],
+    extraFaqs: [
+      {
+        q: "How do I download a Facebook Reel on iPhone?",
+        a: "Tap Share > Copy link on the Reel, paste it into SavePop in Safari and press Download. Open the file in Files > Downloads and choose Save Video to add it to Photos.",
+      },
+      {
+        q: "Can I download Facebook Reels in HD?",
+        a: "SavePop offers the qualities Facebook publishes for the Reel. Most Reels are available in HD when they were uploaded in HD.",
+      },
+      {
+        q: "Does the download include the music?",
+        a: "Yes. Auto keeps the Reel's audio, including music. Choose Mute for a silent copy or Audio for the soundtrack alone.",
+      },
+      {
+        q: "Can I download a Reel that was shared from Instagram?",
+        a: "Yes, if it is public on Facebook. You can also use the Instagram Reels downloader with the original Instagram link.",
+      },
+    ],
+    updated: "2026-12-13",
+  },
+  {
+    slug: "instagram-reels-downloader",
+    name: "Instagram Reels Downloader",
+    platform: "Instagram",
+    lowercase: "instagram reel",
+    cardName: "Instagram Reels",
+    category: "video",
+    icon: "instagram",
+    title: "Instagram Reels Downloader – Save Public Reels | SavePop",
+    description:
+      "Download public Instagram Reels online. Paste the Reel link and save the video, its audio or a muted copy in your browser with no login.",
+    eyebrow: "Public Instagram Reels",
+    h1: "Download Instagram Reels",
+    intro:
+      "Paste the link of a Reel from a public Instagram account and SavePop prepares it for your device. Save the full Reel, extract its audio or keep a muted copy, without signing in.",
+    chips: ["Instagram Reels", "instagram.com/reel links", "Public accounts"],
+    formatsBadge: "MP4 video · Audio only · Muted video",
+    outputPhrase: "MP4 video, audio-only or muted video",
+    workbenchSubject: "public Instagram Reel",
+    placeholder: "Paste an Instagram Reel URL",
+    step1Title: "Copy the Reel link",
+    step1Tip: "In Instagram tap the Share icon on the Reel and choose Copy link, or copy the instagram.com/reel/ address on the web.",
+    supportedLine: "Public instagram.com/reel/ links, and instagram.com/p/ links that open a Reel, are supported for public accounts.",
+    limitationsLine:
+      "Reels from private accounts, Close Friends content, Stories, removed Reels and posts that require a login cannot be downloaded.",
+    extraEditorials: [
+      {
+        h2: "Saving a Reel on iPhone or Android",
+        paragraphs: [
+          "Copy the Reel link, open SavePop in Safari or Chrome, paste it and press Download. On iPhone the MP4 is saved to Files > Downloads; open it and choose Save Video to add it to Photos. On Android it appears in your Downloads folder and gallery.",
+        ],
+      },
+      {
+        h2: "Saving the audio from a Reel",
+        paragraphs: [
+          "Choose Audio before downloading to keep only the soundtrack, such as your own voice-over or a tutorial's narration. Licensed music in Reels belongs to its rights holders, so reuse it only where you have permission.",
+        ],
+      },
+      {
+        h2: "Reels, posts and Stories",
+        paragraphs: [
+          "This page is for Reels. Regular video posts from public accounts work in the Instagram video downloader. Stories are not supported, because Instagram only shows them to signed-in users.",
+        ],
+      },
+    ],
+    extraFaqs: [
+      {
+        q: "How do I download an Instagram Reel on iPhone?",
+        a: "Tap Share > Copy link on the Reel, open SavePop in Safari, paste the link and press Download. The file is saved to Files > Downloads; open it and choose Save Video to move it into Photos.",
+      },
+      {
+        q: "Can I download Reels from a private account?",
+        a: "No. SavePop only processes Reels that anyone can view without signing in, so private accounts and Close Friends content are not available.",
+      },
+      {
+        q: "Can I download Instagram Stories here?",
+        a: "No. Instagram shows Stories only to signed-in users, and SavePop does not log in to Instagram.",
+      },
+      {
+        q: "Does the downloaded Reel include the music?",
+        a: "Yes. Auto keeps the Reel's audio. Choose Mute for a silent copy or Audio to save the soundtrack on its own.",
+      },
+    ],
+    updated: "2026-12-13",
+  },
 ];
 
 function standardTool(p: StandardPlatform): Tool {
@@ -977,13 +1375,13 @@ function standardTool(p: StandardPlatform): Tool {
     },
     { title: "Clear limitations", text: p.limitationsLine },
   ];
-  const editorials: [ToolEditorial, ToolEditorial] = [
+  const editorials: ToolEditorial[] = [
     {
       h2: `Which ${p.platform} links work?`,
       paragraphs: [`${p.supportedLine} ${p.step1Tip}`],
     },
     {
-      h2: `Why a ${p.platform} download may fail`,
+      h2: `Why ${/^[AEIOX]/.test(p.platform) ? "an" : "a"} ${p.platform} download may fail`,
       paragraphs: [p.limitationsLine],
       bullets: [
         "Confirm the exact media opens without signing in.",
@@ -992,7 +1390,7 @@ function standardTool(p: StandardPlatform): Tool {
       ],
     },
   ];
-  const faqs: [ToolFaq, ToolFaq, ToolFaq] = [
+  const faqs: ToolFaq[] = [
     {
       q: `Can I download public ${p.platform} media?`,
       a: `${p.supportedLine} Paste the direct public URL above to see the formats currently available.`,
@@ -1029,8 +1427,9 @@ function standardTool(p: StandardPlatform): Tool {
     videoOnly: p.videoOnly,
     steps,
     features,
-    editorials,
-    faqs,
+    editorials: [...editorials, ...(p.extraEditorials ?? [])],
+    faqs: [...faqs, ...(p.extraFaqs ?? [])],
+    updated: p.updated,
   };
 }
 
@@ -1054,15 +1453,18 @@ export const HOME_POPULAR: string[] = [
   "youtube-to-mp3",
 ];
 
-/** /tools video card order (spec §7.2, 21 cards). */
+/** /tools video card order (spec §7.2 + Reels and GIF pages, 24 cards). */
 export const VIDEO_INDEX_ORDER: string[] = [
   "video-downloader",
   "youtube-video-downloader",
   "youtube-playlist-downloader",
   "facebook-video-downloader",
+  "facebook-reels-downloader",
   "instagram-video-downloader",
+  "instagram-reels-downloader",
   "tiktok-video-downloader",
   "twitter-video-downloader",
+  "twitter-gif-downloader",
   "reddit-video-downloader",
   "twitch-clip-downloader",
   "vimeo-video-downloader",
